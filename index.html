@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Customer Receipt</title>
+
+<style>
+body {
+  font-family: 'Segoe UI', Arial;
+  background: #f4f6f9;
+  padding: 25px;
+}
+
+.receipt {
+  width: 850px;
+  margin: auto;
+  background: #fff;
+  padding: 22px;
+  border-radius: 10px;
+  box-shadow: 0 8px 25px rgba(0,0,0,0.08);
+}
+
+.header {
+  text-align: center;
+  border-bottom: 2px solid #eee;
+  padding-bottom: 10px;
+}
+
+.header h2 { margin: 3px 0; }
+.header p { margin: 2px 0; font-size: 13px; }
+
+.row { margin-top: 12px; }
+
+input, select {
+  border: none;
+  border-bottom: 1px solid #aaa;
+  padding: 4px;
+  outline: none;
+  background: transparent;
+}
+
+.section-title {
+  margin-top: 18px;
+  font-weight: bold;
+  border-bottom: 1px solid #ccc;
+  padding-bottom: 3px;
+}
+
+.summary {
+  margin-top: 15px;
+  padding: 10px;
+  background: #f8f9fc;
+  border-radius: 6px;
+}
+
+.note {
+  font-size: 12px;
+  color: #555;
+  margin-top: 10px;
+}
+
+#printBtn {
+  margin-top: 15px;
+  padding: 10px 18px;
+  background: #007bff;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* PRINT */
+@media print {
+  body { background:#fff; padding:0; }
+  #printBtn { display:none; }
+  .receipt {
+    box-shadow:none;
+    border-radius:0;
+    border:1px solid #000;
+  }
+  input, select { border:none; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="receipt">
+
+  <div class="header">
+    <h2>SHRI GANESH MOTORS</h2>
+    <p>Near Bus Stand, Borunda, Jodhpur</p>
+    <p>📞 9929209414</p>
+  </div>
+
+  <div class="row">
+    Date: <input type="text" id="dateField" style="width:120px;">
+  </div>
+
+  <div class="section-title">Customer Details</div>
+
+  <div class="row">
+    Name: <input type="text" style="width:200px;">
+    S/O W/O D/O: <input type="text" style="width:200px;">
+  </div>
+
+  <div class="row">
+    Address: <input type="text" style="width:500px;">
+  </div>
+
+  <div class="row">
+    Model: <input type="text" style="width:200px;">
+  </div>
+
+  <div class="row">
+    Remark: <input type="text" style="width:600px;">
+  </div>
+
+  <div class="section-title">Payment Details</div>
+
+  <div class="row">
+    Total Amount: ₹ <input type="number" id="totalAmount">
+  </div>
+
+  <div class="row">
+    Paid Amount: ₹ <input type="number" id="paidAmount">
+  </div>
+
+  <div class="row">
+    Amount in Words: <span id="words">__________</span>
+  </div>
+
+  <!-- ✅ DROPDOWN -->
+  <div class="row">
+    Mode:
+    <select>
+      <option>Cash</option>
+      <option>NEFT</option>
+    </select>
+  </div>
+
+  <!-- ✅ PENDING -->
+  <div class="row">
+    <input type="checkbox" id="pendingCheck"> Pending Amount
+  </div>
+
+  <div class="row" id="pendingBox" style="display:none;">
+    Pending ₹ <input type="number" id="pendingAmount">
+    Date: <input type="text" placeholder="dd/mm/yyyy">
+  </div>
+
+  <div class="summary">
+    <div>Total Amount: ₹ <span id="sumTotal">0</span></div>
+    <div>Paid Amount: ₹ <span id="sumPaid">0</span></div>
+    <div>Pending Amount: ₹ <span id="sumPending">0</span></div>
+
+    <div class="note">
+      ⚠️ Late payment beyond the due date may attract additional charges.
+    </div>
+  </div>
+
+  <p style="text-align:right; margin-top:40px;">
+    For: <b>Shri Ganesh Motors</b><br>
+    Authorised Signatory
+  </p>
+
+</div>
+
+<button id="printBtn" onclick="window.print()">🖨️ Print Receipt</button>
+
+<script>
+
+// DATE
+(function(){
+  let d = new Date();
+  document.getElementById('dateField').value =
+    d.getDate().toString().padStart(2,'0') + "/" +
+    (d.getMonth()+1).toString().padStart(2,'0') + "/" +
+    d.getFullYear();
+})();
+
+// WORD
+function inWords(num){
+  let a=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten",
+  "Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  let b=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+
+  function convert(n){
+    if(n<20) return a[n];
+    if(n<100) return b[Math.floor(n/10)]+" "+a[n%10];
+    return a[Math.floor(n/100)]+" Hundred "+convert(n%100);
+  }
+
+  if(num==0) return "ZERO";
+
+  let str="";
+  if(num>=10000000){ str+=convert(Math.floor(num/10000000))+" Crore "; num%=10000000;}
+  if(num>=100000){ str+=convert(Math.floor(num/100000))+" Lakh "; num%=100000;}
+  if(num>=1000){ str+=convert(Math.floor(num/1000))+" Thousand "; num%=1000;}
+  if(num>0){ str+=convert(num); }
+
+  return str.toUpperCase();
+}
+
+// SUMMARY
+function updateSummary(){
+  let total = Number(document.getElementById("totalAmount").value)||0;
+  let paid = Number(document.getElementById("paidAmount").value)||0;
+  let pending = total - paid;
+
+  document.getElementById("sumTotal").innerText = total;
+  document.getElementById("sumPaid").innerText = paid;
+  document.getElementById("sumPending").innerText = pending;
+
+  document.getElementById("words").innerText = inWords(paid) + " ONLY";
+}
+
+document.getElementById("totalAmount").addEventListener("input", updateSummary);
+document.getElementById("paidAmount").addEventListener("input", updateSummary);
+
+// PENDING
+document.getElementById("pendingCheck").addEventListener("change", function(){
+  document.getElementById("pendingBox").style.display = this.checked ? "block" : "none";
+});
+
+</script>
+
+</body>
+</html>
